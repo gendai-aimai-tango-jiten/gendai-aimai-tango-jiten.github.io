@@ -470,6 +470,14 @@ button { font: inherit; color: inherit; }
 
 .more-btn { margin-top: 24px; min-width: 240px; }
 
+/* 曖昧ノートの一覧の検索欄・タグのボタン・「もっと見る」（2026-12-14。観測所の観測ノートの一覧と同じ形。assets/notes.js） */
+.note-finder { margin: 24px 0 8px; }
+.note-results-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 24px 0 16px; }
+.note-results-title { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 22px; }
+.note-reset { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--sky); font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.note-shown { margin: 8px 0 0; font-size: 13px; color: var(--text-sub); }
+.center .more-btn { margin-top: 24px; }
+
 /* 狭いスマホでは、ヘッダーの「この辞典について」をフッターだけにする */
 @media (max-width: 480px) {
   .hd-nav a[href='/about/'], .hd-nav a[href='/notes/'] { display: none; }

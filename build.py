@@ -455,8 +455,8 @@ def load_notes():
     return sorted(notes, key=lambda n: (n["date"], n["slug"]), reverse=True)
 
 
-def note_card(n):
-    return (f'<a class="ncard" href="/notes/{n["slug"]}/">'
+def note_card(n, data=""):
+    return (f'<a class="ncard" href="/notes/{n["slug"]}/"{data}>'
             f'<span class="ncard-emo">{emoji(n["emoji"], "wc-emo")}</span>'
             f'<span class="ncard-date">{esc(n["date"])}</span>'
             f'<span class="ncard-title">{esc(n["title"])}</span>'
@@ -474,14 +474,61 @@ def notes_block(notes, n=3):
 """
 
 
-def notes_index_page(notes):
+NOTES_PAGE_SIZE = 24  # 曖昧ノートの一覧で最初に見せる本数と、「もっと見る」で足す本数（観測所の観測ノートと同じ。2026-12-14）
+NOTE_CAT_SKIP = {"意味が変わった言葉"}  # ほとんどのノートに当たり、絞り込みに役立たないタグ
+
+
+def note_cats(n, by_slug):
+    """曖昧ノートの分類（一覧の絞り込みのボタン）。ノートで取り上げた言葉の半分以上に付いているタグを使う。
+    ノートのデータに分類を書き足さなくても、新しいノートは自動で分かれる（2026-12-14）。"""
+    ws = [by_slug[it["slug"]] for it in n["items"] if it["slug"] in by_slug]
+    count = {}
+    for w in ws:
+        for t in w["tags"]:
+            if t.endswith("年流行") or t in NOTE_CAT_SKIP:
+                continue
+            count[t] = count.get(t, 0) + 1
+    return [t for t in TAG_INFO if count.get(t, 0) * 2 >= len(ws) > 0]
+
+
+def notes_index_page(notes, words):
+    """曖昧ノートの一覧（2026-12-14。観測所の観測ノートの一覧と同じ形：黒田さんが見本 https://claude.ai/artifact/7esjVzRzZPuJwuBrnEbYqH で決めた）。
+    ノートは新しい順に全部書き出し、検索欄とタグのボタンで、その場で絞り込む（assets/notes.js）。
+    検索は題名・説明に加えて、取り上げた言葉とその読みでも当たる。タグのボタンは2本以上のノートがあるものだけ出す。
+    JavaScript が使えないときは、検索欄とボタンを出さず、全部のノートをそのまま見せる。"""
+    by_slug = {w["slug"]: w for w in words}
+    cats, cards = {}, []
+    for n in notes:
+        cs = note_cats(n, by_slug)
+        for t in cs:
+            cats[t] = cats.get(t, 0) + 1
+        ws = [by_slug[it["slug"]] for it in n["items"] if it["slug"] in by_slug]
+        search = " ".join(f'{w["word"]} {w["reading"]}' for w in ws)
+        cards.append(note_card(n, f' data-cat="{esc("|".join(cs))}" data-search="{esc(search)}"'))
+    chips = "".join(f'<button type="button" class="chip" data-cat="{esc(t)}" aria-pressed="false">{esc(t)}<span>{cats[t]}</span></button>'
+                    for t in TAG_INFO if cats.get(t, 0) >= 2)
     body = f"""
 <section class="wrap tagpage">
 <p class="crumb"><a href="/">{SITE}</a></p>
 <h1 class="page-title">曖昧ノート<span class="h-count"><b>{len(notes)}</b>本</span></h1>
 <p class="tag-lead">収録した言葉を、テーマごとに読み比べる読み物です。</p>
-<div class="ngrid">{"".join(note_card(x) for x in notes)}</div>
+<form id="nfilters" class="finder note-finder" action="/notes/" method="get" role="search" data-page="{NOTES_PAGE_SIZE}" data-param="tag" data-noun="ノート" hidden>
+<label class="search"><span class="sr">ノートをことばで探す</span>{emoji("1f50d", "search-emo")}<input id="nq" type="search" name="q" placeholder="例：会議、推し、メロい" autocomplete="off"></label>
+<div class="chips" role="group" aria-label="タグで絞り込む"><button type="button" class="chip on" data-cat="" aria-pressed="true">すべて<span>{len(notes)}</span></button>{chips}</div>
+</form>
+<div class="note-results-head">
+<h2 class="note-results-title"><span id="note-results-title">すべてのノート</span><span id="note-results-count" class="h-count" aria-live="polite">{len(notes)}本</span></h2>
+<button type="button" id="note-reset" class="note-reset" hidden>条件をはずす</button>
+</div>
+<div id="note-empty" class="empty" hidden>
+<p><strong>この条件に合うノートは、まだありません。</strong></p>
+<p>ことばを短くするか、タグの絞り込みをはずしてみてください。</p>
+<button type="button" id="note-empty-reset" class="btn btn-sub">すべてのノートを見る</button>
+</div>
+<div class="ngrid" id="note-list">{"".join(cards)}</div>
+<div class="center"><button type="button" class="btn btn-sub more-btn" id="note-more" hidden>もっと見る</button><p id="note-shown" class="note-shown" hidden></p></div>
 </section>
+<script src="/assets/notes.js?v={asset_ver("notes.js")}" defer></script>
 """
     ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "曖昧ノート", "url": BASE_URL + "/notes/"}
     return page("曖昧ノート", "収録した言葉を、テーマごとに読み比べる読み物です。", body, "/notes/", "/og/site.png", "notespage", ld)
@@ -993,7 +1040,7 @@ def main():
     write("words.json", json.dumps([{"slug": w["slug"], "word": w["word"]} for w in words], ensure_ascii=False))
 
     notes = load_notes()
-    write("notes/index.html", notes_index_page(notes))
+    write("notes/index.html", notes_index_page(notes, words))
     for n in notes:
         write(f"notes/{n['slug']}/index.html", note_page(n, words))
     urls = (["/", "/about/", "/notes/"] + [f"/notes/{n['slug']}/" for n in notes]
