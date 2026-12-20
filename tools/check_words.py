@@ -27,9 +27,16 @@ def trusted_checker():
     cfg = ROOT / "config" / "trusted_sources.json"
     c = json.loads(cfg.read_text(encoding="utf-8")) if cfg.exists() else {"hosts": [], "suffixes": []}
 
-    def ok(url):
+    net = c.get("net_words", {})
+
+    def ok(url, tags=()):
         h = urllib.parse.urlparse(url).hostname or ""
-        return h in c["hosts"] or any(h.endswith(x) for x in c["suffixes"])
+        if h in c["hosts"] or any(h.endswith(x) for x in c["suffixes"]):
+            return True
+        # ネット発の言葉（net_tags のタグが付いた語）だけ、新語の選評・全国紙なども数える（2026-12-20）
+        if set(tags) & set(net.get("net_tags", [])):
+            return h in net.get("hosts", []) or any(h.endswith(x) for x in net.get("suffixes", []))
+        return False
     return ok
 
 
@@ -102,7 +109,7 @@ def main():
     untrusted = []
     for p in sorted((ROOT / "data" / "words").glob("*.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
-        if not any(is_trusted(x.get("url", "")) for x in d.get("sources", [])):
+        if not any(is_trusted(x.get("url", ""), d.get("tags", [])) for x in d.get("sources", [])):
             untrusted.append(p.stem)
     if untrusted:
         print(f"確かな情報源が出典にない語 {len(untrusted)}語: {' '.join(untrusted)}")
