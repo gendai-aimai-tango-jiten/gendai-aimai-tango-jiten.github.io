@@ -27,5 +27,29 @@
     ".repo.nii.ac.jp",
     ".edu",
     ".gov"
-  ]
+  ],
+  "net_words": {
+    "_note": "ネット発の言葉に限って、確かな情報源に加えて数えるサイト（2026-12-20 黒田さんの判断）。語の tags に net_tags のどれかがあるときだけ使う。三省堂「今年の新語」、新語・流行語大賞（自由国民社）、全国紙・通信社の記事。",
+    "net_tags": [
+      "ネットスラング",
+      "SNS・動画",
+      "推し文化"
+    ],
+    "hosts": [
+      "dictionary.sanseido-publ.co.jp",
+      "www.sanseido-publ.co.jp",
+      "www.jiyu.co.jp",
+      "singo.jiyu.co.jp",
+      "www.asahi.com",
+      "mainichi.jp",
+      "www.yomiuri.co.jp",
+      "www.nikkei.com",
+      "www.sankei.com",
+      "www.tokyo-np.co.jp",
+      "www.jiji.com",
+      "www.kyodo.co.jp",
+      "news.yahoo.co.jp"
+    ],
+    "suffixes": []
+  }
 }

@@ -896,6 +896,7 @@ def word_page(w, words):
 </div>
 </div>
 <p class="whero-catch">『{esc(w["catch"])}』</p>
+{f'<p class="whero-lead">{esc(w["lead"])}</p>' if w.get("lead") else ""}
 <div class="whero-tags">{"".join(f'<a href="{tag_url(t)}">{esc(t)}</a>' for t in w["tags"])}</div>
 {share_bar(share_text, url, label="この言葉をシェア")}
 </div></header>
@@ -929,11 +930,12 @@ def word_page(w, words):
 </section>
 """
     ld = {"@context": "https://schema.org", "@graph": [
-        {"@type": "DefinedTerm", "name": w["word"], "alternateName": w["reading"], "description": w["oneliner"],
+        {"@type": "DefinedTerm", "name": w["word"], "alternateName": w["reading"], "description": w.get("lead") or w["oneliner"],
          "url": url, "inDefinedTermSet": {"@type": "DefinedTermSet", "name": SITE, "url": BASE_URL + "/"}},
         crumbs_ld([(SITE, "/"), (w["word"], f"/words/{w['slug']}/")]),
     ]}
-    return page(f"{w['word']}とは？意味・語源・使い方のズレ", f"{w['catch']} {w['oneliner']}", body,
+    desc = f"{w['lead']} {w['catch']}" if w.get("lead") else f"{w['catch']} {w['oneliner']}"
+    return page(f"{w['word']}とは？意味・語源・使い方のズレ", desc, body,
                 f"/words/{w['slug']}/", f"/og/{w['slug']}.png", "wordpage", ld)
 
 
