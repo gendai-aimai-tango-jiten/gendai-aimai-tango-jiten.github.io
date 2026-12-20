@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REQUIRED = ["slug", "word", "reading", "pos", "emoji", "catch", "oneliner", "tldr", "tags", "origin_date", "peak",
+REQUIRED = ["slug", "word", "reading", "pos", "emoji", "catch", "oneliner", "lead", "tldr", "tags", "origin_date", "peak",
             "added", "updated", "meters", "definition", "usages", "etymology", "timeline", "misuses", "perspectives",
             "who_where", "related", "sources"]
 METERS = {"曖昧度", "誤用度", "通用度"}
@@ -61,6 +61,9 @@ def main():
             problems.append(f"{p.name}: slug がファイル名と違う")
         if set(d["meters"]) != METERS or not all(1 <= int(v) <= 5 for v in d["meters"].values()):
             problems.append(f"{p.name}: meters がおかしい {d['meters']}")
+        lead = d["lead"]
+        if not lead.startswith(d["word"] + "とは、") or not lead.endswith("。") or lead.count("。") != 1:
+            problems.append(f"{p.name}: lead が「{d['word']}とは、〜という意味の言葉です。」の1文になっていない")
         if len(d["tldr"]) != 3:
             problems.append(f"{p.name}: tldr が3つでない")
         for u in d["usages"]:
